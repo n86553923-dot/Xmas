@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ปริศนาของขวัญคริสต์มาส</title>
+<meta name="claude:search" content="เกมปริศนาคริสต์มาสภาษาไทย แก้โจทย์คณิตศาสตร์ ม.3 เปิดกล่องของขวัญ 3 กล่อง เพื่อรับคำใบ้ว่าใครเป็นผู้ให้ของขวัญ พื้นกลางคืนมีหิมะตก คล้ายเกม escape room หรือ Secret Santa">
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:linear-gradient(#0b1d33,#133a3a);color:#fff8ec;font:17px/1.6 system-ui,"Noto Sans Thai",sans-serif;padding:24px 16px 48px}
+main{max-width:440px;margin:auto;position:relative;z-index:1;text-align:center}
+h1{font-size:1.7rem;color:#ffd66b;margin:8px 0}
+.card{background:#fff8ec;color:#1d2b24;border-radius:18px;padding:18px;margin:16px 0;border-top:10px solid #b8262f}
+.math{font:600 1.25rem/1.9 Georgia,serif;margin:8px 0}
+input{width:100%;font-size:1.2rem;text-align:center;padding:10px;border:2px solid #1f6b4a;border-radius:10px}
+button{width:100%;margin-top:10px;padding:12px;font:700 1.05rem system-ui,sans-serif;background:#b8262f;color:#fff;border:0;border-radius:10px}
+.msg{min-height:1.6em;margin:8px 0 0}
+[hidden]{display:none!important}
+.flake{position:fixed;top:-20px;pointer-events:none;animation:fall linear infinite;opacity:.7}
+@keyframes fall{to{transform:translateY(110vh) rotate(360deg)}}
+.nine{font:800 8rem/1.1 Georgia,serif;color:#b8262f;animation:pop .8s ease-out}
+@keyframes pop{from{transform:scale(0) rotate(-180deg)}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}.flake{display:none}}
+#show{position:fixed;inset:0;z-index:10;background:#000;color:#fff;display:flex;align-items:center;justify-content:center;opacity:0;transition:opacity 1.5s}
+#word{font:600 2.6rem ui-monospace,Menlo,monospace;transition:opacity 1s;white-space:pre}
+#big{position:absolute;font:800 min(70vw,60vh)/1 Georgia,serif;color:#ffd66b;opacity:0;transition:opacity 2s}
+</style>
+</head>
+<body>
+<main>
+<div style="font-size:3.5rem">🎄🎁</div>
+<h1>ใครคือ Santa?</h1>
+<p>มีคนแอบให้ของขวัญเธอ… แต่เขาไม่บอกชื่อ<br>ปลดล็อกกล่องทั้ง 30 เพื่อรับคำใบ้</p>
+<div id="dots" style="font-size:1.3rem"></div>
+
+<section class="card" id="quiz">
+<h2 id="title"></h2>
+<div id="q"></div>
+<form id="f">
+<input id="ans" inputmode="numeric" autocomplete="off" placeholder="พิมพ์คำตอบ" aria-label="คำตอบ">
+<button>เปิดกล่อง 🎁</button>
+</form>
+<p class="msg" id="msg" role="status"></p>
+</section>
+
+<section class="card" id="cheer" hidden>
+<div style="font-size:3rem">💪🎄</div>
+<h2 id="cheerText"></h2>
+<button id="go">ไปต่อ ▶</button>
+</section>
+
+<section class="card" id="end" hidden>
+<h2>🌟 คำใบ้ลับ 🌟</h2>
+<p>คนที่ให้ของขวัญเธอ คือเลข…</p>
+<div class="nine">9</div>
+<p>ลองนึกดูสิ ใครกันนะที่เกี่ยวกับเลข 9<br><b>Merry Christmas! 🎅</b></p>
+<button id="again">เล่นอีกครั้ง</button>
+</section>
+</main>
+<div id="show" hidden><div id="word"><span id="typed"></span><span id="cur">|</span></div><div id="big" aria-live="polite"></div></div>
+<script>
+const P=[
+{
+"t": "กล่องที่ 1 🔴",
+"q": "<p>ถ้า x + <sup>1</sup>/<sub>x</sub> = 3 จงหาค่าของ</p><div class=\"math\">x⁵ + <sup>1</sup>/<sub>x⁵</sub></div>",
+"a": 123,
+"h": "หา x² + 1/x² และ x³ + 1/x³ แล้วนำมาคูณกัน"
+},
+{
+"t": "กล่องที่ 2 🟢",
+"q": "<p>เศษจากการหารจำนวนนี้ด้วย 100 คือเท่าใด</p><div class=\"math\">7<sup>2025</sup></div>",
+"a": 7,
+"h": "ดูวงรอบสองหลักท้ายของ 7¹, 7², 7³, …"
+},
+{
+"t": "กล่องที่ 3 🔵",
+"q": "<p>หา<b>ผลบวก</b>ของจำนวนเต็มบวก n ทั้งหมดที่ทำให้จำนวนนี้เป็นจำนวนเต็ม</p><div class=\"math\"><sup>n² + 11</sup>/<sub>n + 1</sub></div>",
+"a": 22,
+"h": "เขียน n² + 11 = (n − 1)(n + 1) + 12"
+},
+{
+"t": "กล่องที่ 4 🟡",
+"q": "<p>ถ้า α และ β เป็นคำตอบของสมการ x² − 7x + 3 = 0 จงหา</p><div class=\"math\">α³ + β³</div>",
+"a": 280,
+"h": "α³ + β³ = (α + β)³ − 3αβ(α + β)"
+},
+{
+"t": "กล่องที่ 5 🟣",
+"q": "<p>จงหาค่าของ</p><div class=\"math\">√(7 + 4√3) + √(7 − 4√3)</div>",
+"a": 4,
+"h": "7 + 4√3 เป็นกำลังสองสมบูรณ์"
+},
+{
+"t": "กล่องที่ 6 🟠",
+"q": "<p>ตัวประกอบที่เป็นจำนวนเต็มบวกของ 360 ที่หารด้วย 6 ลงตัว มีกี่จำนวน</p><div class=\"math\">360 = 2³ · 3² · 5</div>",
+"a": 12,
+"h": "นับตัวประกอบของ 360 ÷ 6"
+},
+{
+"t": "กล่องที่ 7 🔴",
+"q": "<p>รูปสามเหลี่ยมมีด้านยาว 13, 14 และ 15 หน่วย รัศมีวงกลมแนบในยาวกี่หน่วย</p><div class=\"math\">r = ?</div>",
+"a": 4,
+"h": "พื้นที่ = r × ครึ่งหนึ่งของเส้นรอบรูป"
+},
+{
+"t": "กล่องที่ 8 🟢",
+"q": "<p>a + b = 5 และ ab = 3 จงหาค่าของ</p><div class=\"math\">a⁴ + b⁴</div>",
+"a": 343,
+"h": "หา a² + b² ก่อน"
+},
+{
+"t": "กล่องที่ 9 🔵",
+"q": "<p>จงหาผลบวกของคำตอบทั้งหมดของสมการ</p><div class=\"math\">4<sup>x</sup> − 6·2<sup>x</sup> + 8 = 0</div>",
+"a": 3,
+"h": "ให้ u = 2ˣ"
+},
+{
+"t": "กล่องที่ 10 🟡",
+"q": "<p>ผลบวกนี้เขียนเป็นเศษส่วนอย่างต่ำ <sup>p</sup>/<sub>q</sub> จงหา p + q</p><div class=\"math\"><sup>1</sup>/<sub>1·2</sub> + <sup>1</sup>/<sub>2·3</sub> + … + <sup>1</sup>/<sub>99·100</sub></div>",
+"a": 199,
+"h": "1/(n(n+1)) = 1/n − 1/(n+1)"
+},
+{
+"t": "กล่องที่ 11 🟣",
+"q": "<p>จงหาค่าต่ำสุดของ</p><div class=\"math\">|x − 3| + |x + 5|</div>",
+"a": 8,
+"h": "คิดเป็นระยะทางบนเส้นจำนวน"
+},
+{
+"t": "กล่องที่ 12 🟠",
+"q": "<p>มีจำนวนเต็ม x กี่จำนวนที่สอดคล้องกับอสมการ</p><div class=\"math\">|2x − 1| < 9</div>",
+"a": 8,
+"h": "−9 < 2x − 1 < 9"
+},
+{
+"t": "กล่องที่ 13 🔴",
+"q": "<p>หลักหน่วยของผลบวกนี้คือเลขใด</p><div class=\"math\">3<sup>100</sup> + 7<sup>100</sup></div>",
+"a": 2,
+"h": "หลักหน่วยวนซ้ำทุก 4 ตัว"
+},
+{
+"t": "กล่องที่ 14 🟢",
+"q": "<p>จำนวนนับสองจำนวนมี ห.ร.ม. เป็น 12 และ ค.ร.น. เป็น 360 ถ้าจำนวนหนึ่งคือ 72 อีกจำนวนคือเท่าใด</p><div class=\"math\">72 × n = ?</div>",
+"a": 60,
+"h": "ผลคูณสองจำนวน = ห.ร.ม. × ค.ร.น."
+},
+{
+"t": "กล่องที่ 15 🔵",
+"q": "<p>รูป 20 เหลี่ยมด้านเท่ามุมเท่า มีเส้นทแยงมุมกี่เส้น</p><div class=\"math\">n = 20</div>",
+"a": 170,
+"h": "n(n − 3) / 2"
+},
+{
+"t": "กล่องที่ 16 🟡",
+"q": "<p>รูปหลายเหลี่ยมด้านเท่ามุมเท่า มีมุมภายในมุมละ 156° มีกี่ด้าน</p><div class=\"math\">มุมภายใน = 156°</div>",
+"a": 15,
+"h": "มุมภายนอกรวมกันได้ 360°"
+},
+{
+"t": "กล่องที่ 17 🟣",
+"q": "<p>นำตัวอักษรทั้งหมดของคำนี้มาเรียงสลับกันได้กี่แบบที่ต่างกัน</p><div class=\"math\">SANTA</div>",
+"a": 60,
+"h": "มี A ซ้ำ 2 ตัว"
+},
+{
+"t": "กล่องที่ 18 🟠",
+"q": "<p>ผลบวกของเลขโดดทุกหลักของจำนวนนี้คือเท่าใด</p><div class=\"math\">10<sup>20</sup> − 23</div>",
+"a": 176,
+"h": "ลองเขียน 10⁵ − 23 ดูรูปแบบ"
+},
+{
+"t": "กล่องที่ 19 🔴",
+"q": "<p>สมการนี้มีคู่อันดับจำนวนเต็ม (x, y) ที่เป็นคำตอบกี่คู่</p><div class=\"math\">x² + y² = 25</div>",
+"a": 12,
+"h": "อย่าลืมจำนวนลบและศูนย์"
+},
+{
+"t": "กล่องที่ 20 🟢",
+"q": "<p>จงหาค่าของ</p><div class=\"math\">√(12 + √(12 + √(12 + …)))</div>",
+"a": 4,
+"h": "ให้ทั้งก้อนเป็น x แล้ว x² = 12 + x"
+},
+{
+"t": "กล่องที่ 21 🔵",
+"q": "<p>จงหาค่าของ</p><div class=\"math\">2025² − 2024²</div>",
+"a": 4049,
+"h": "ผลต่างกำลังสอง"
+},
+{
+"t": "กล่องที่ 22 🟡",
+"q": "<p>เศษจากการหาร P(x) ด้วย x − 3 คือเท่าใด</p><div class=\"math\">P(x) = x³ − 2x² + 3x − 4</div>",
+"a": 14,
+"h": "ทฤษฎีบทเศษเหลือ"
+},
+{
+"t": "กล่องที่ 23 🟣",
+"q": "<p>จำนวน 5 จำนวนมีค่าเฉลี่ย 18 เมื่อเอาออกหนึ่งจำนวน ค่าเฉลี่ยเหลือ 16 จำนวนที่เอาออกคือ</p><div class=\"math\">x̄ : 18 → 16</div>",
+"a": 26,
+"h": "เทียบผลรวมก่อนและหลัง"
+},
+{
+"t": "กล่องที่ 24 🟠",
+"q": "<p>กรวยกลมตรงรัศมีฐาน 6 สูง 8 มีพื้นที่ผิวทั้งหมด kπ ตารางหน่วย จงหา k</p><div class=\"math\">r = 6, h = 8</div>",
+"a": 96,
+"h": "หาสูงเอียงด้วยพีทาโกรัส"
+},
+{
+"t": "กล่องที่ 25 🔴",
+"q": "<p>จำนวนนับตั้งแต่ 1 ถึง 1000 ที่หารด้วย 3 หรือ 5 ลงตัว แต่หารด้วย 15 ไม่ลงตัว มีกี่จำนวน</p><div class=\"math\">1 ≤ n ≤ 1000</div>",
+"a": 401,
+"h": "ลบส่วนที่ซ้อนกันออกสองครั้ง"
+},
+{
+"t": "กล่องที่ 26 🟢",
+"q": "<p>พาราโบลานี้สัมผัสแกน x เพียงจุดเดียว จงหา k</p><div class=\"math\">y = x² − 10x + k</div>",
+"a": 25,
+"h": "ดิสคริมิแนนต์เป็นศูนย์"
+},
+{
+"t": "กล่องที่ 27 🔵",
+"q": "<p>จงหาผลบวกของจำนวนคี่</p><div class=\"math\">1 + 3 + 5 + … + 99</div>",
+"a": 2500,
+"h": "ผลบวกจำนวนคี่ n ตัวแรก = n²"
+},
+{
+"t": "กล่องที่ 28 🟡",
+"q": "<p>จำนวนนี้มีเลข 0 ลงท้ายติดกันกี่ตัว</p><div class=\"math\">30!</div>",
+"a": 7,
+"h": "นับจำนวนตัวประกอบ 5"
+},
+{
+"t": "กล่องที่ 29 🟣",
+"q": "<p>x และ y เป็นจำนวนจริง จงหาค่าต่ำสุดของ</p><div class=\"math\">2x² + 2xy + y² − 6x − 4y + 7</div>",
+"a": 2,
+"h": "จัดเป็นผลบวกของกำลังสองสองพจน์"
+},
+{
+"t": "กล่องที่ 30 ⭐",
+"q": "<p>ข้อนี้คือ <b>คำตอบจากสองข้อก่อนหน้าบวกกัน</b><br>(ข้อ 28 + ข้อ 29)</p><div class=\"math\">? + ?</div>",
+"a": 9,
+"h": "ย้อนนึกถึงคำตอบของข้อ 28 และข้อ 29"
+}
+];
+let i=0,wrong=0;
+const CHEER={5:"เก่งมาก! ผ่าน 5 ข้อแล้ว ค่อยๆ ไปนะ ✨",10:"ครบ 10 ข้อแล้ว! หนึ่งในสามของทางแล้ว 🎅",15:"ครึ่งทางแล้ว! พักหายใจแป๊บ แล้วลุยต่อ ❄️",20:"20 ข้อแล้ว สุดยอดมาก อย่าเพิ่งยอมแพ้นะ 🌟",25:"อีกแค่ 5 ข้อ! คำใบ้ใกล้เข้ามาแล้ว 🎁"};
+const save=()=>{try{localStorage.setItem("xmas30",i)}catch(e){}};
+const $=id=>document.getElementById(id);
+function show(){
+const done=i>=P.length;
+$("quiz").hidden=done;$("end").hidden=!done;
+$("dots").textContent=done?"🎁 ครบ 30 กล่อง":"🎁 เปิดแล้ว "+i+" / 30 กล่อง";
+if(done)return;
+$("title").textContent=P[i].t;$("q").innerHTML=P[i].q;$("ans").value="";wrong=0;
+}
+$("f").addEventListener("submit",e=>{
+e.preventDefault();unlockAudio();
+const v=$("ans").value.trim().replace(/[๐-๙]/g,d=>"๐๑๒๓๔๕๖๗๘๙".indexOf(d));
+if(v!==""&&Number(v)===P[i].a){if(i<P.length-1){i++;save();$("msg").textContent="ถูกต้อง! 🎉";show();if(CHEER[i]){$("cheerText").textContent=CHEER[i];$("cheer").hidden=false;$("quiz").hidden=true;}}else finale();}
+else{wrong++;$("msg").textContent=wrong>1?"คำใบ้: "+P[i].h:"ยังไม่ใช่นะ ลองอีกที ❄️";}
+});
+let ac,playing=false;
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+function unlockAudio(){try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(e){}}
+function jingle(){
+if(!ac)return;
+const E=659.25,G=783.99,C=523.25,D=587.33;
+let t=ac.currentTime+.05;
+[[E,1],[E,1],[E,2],[E,1],[E,1],[E,2],[E,1],[G,1],[C,1],[D,1],[E,2]].forEach(([f,len])=>{
+const d=len*.14;
+[[f,.22],[f*2,.07],[f*3,.03]].forEach(([hz,vol])=>{
+const o=ac.createOscillator(),g=ac.createGain();
+o.frequency.value=hz;
+g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+d*1.3);
+o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d*1.3);
+});
+t+=d;
+});
+}
+async function finale(){
+if(playing)return;playing=true;
+unlockAudio();document.activeElement.blur();
+const o=$("show"),word=$("word"),typed=$("typed"),cur=$("cur"),big=$("big");
+typed.textContent="";big.textContent="";word.style.opacity=1;big.style.opacity=0;cur.style.visibility="hidden";
+o.hidden=false;document.body.style.overflow="hidden";
+o.offsetWidth;o.style.opacity=1;
+await wait(1500);
+await wait(2000);
+cur.style.visibility="visible";
+const blink=setInterval(()=>cur.style.visibility=cur.style.visibility==="hidden"?"visible":"hidden",450);
+await wait(1800);
+for(const c of "Number."){typed.textContent+=c;await wait(220);}
+await wait(1800);
+word.style.opacity=0;
+await wait(1000);
+clearInterval(blink);
+await wait(1000);
+big.textContent="9";big.style.opacity=1;
+await wait(2000);
+jingle();
+await wait(2200);
+i=P.length;save();$("msg").textContent="";show();scrollTo(0,0);
+o.hidden=true;o.style.opacity=0;document.body.style.overflow="";playing=false;
+}
+$("go").onclick=()=>{$("cheer").hidden=true;$("quiz").hidden=false;$("msg").textContent=""};
+$("again").onclick=()=>{i=0;save();$("msg").textContent="";show()};
+for(let n=0;n<28;n++){const s=document.createElement("span");s.className="flake";s.textContent="❄";s.style.cssText=`left:${Math.random()*100}vw;font-size:${8+Math.random()*16}px;animation-duration:${6+Math.random()*9}s;animation-delay:-${Math.random()*12}s`;document.body.appendChild(s)}
+const start=d=>{let k=d.i;if(k===undefined)try{k=localStorage.getItem("xmas30")}catch(e){}i=Math.min(Number(k)||0,P.length);show()};
+window.claude?.hot?.snapshot(()=>({i}));
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+</script>
+</body>
+</html>
